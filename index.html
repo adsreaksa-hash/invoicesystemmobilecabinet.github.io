@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobile Cabinet - Fixed Layout</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Kantumruy+Pro:wght@300;400;700&family=Koulen&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        /* RESET & BOX SIZING IS CRITICAL */
+        * { box-sizing: border-box; -webkit-box-sizing: border-box; }
+        
+        :root {
+            --primary: #1f506e; 
+            --text-header: #ffffff;
+            --bg-paper: #ffffff;
+            --font-main: 'Battambang', sans-serif;
+            --font-header: 'Moul', serif;
+        }
+
+        body { font-family: 'Battambang', sans-serif; background-color: #333; margin: 0; padding: 20px; display: flex; }
+
+        /* CONTROL PANEL */
+        .control-panel {
+            width: 280px; background: white; padding: 20px; border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5); position: fixed; left: 20px; top: 20px;
+            display: flex; flex-direction: column; gap: 15px; z-index: 999;
+        }
+        .panel-header { text-align: center; font-weight: bold; color: #1f506e; margin-bottom: 5px; border-bottom: 2px solid #eee; padding-bottom: 10px;}
+        
+        select { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #ddd; outline: none; cursor: pointer; background: #f9f9f9; }
+        
+        .theme-switcher { display: flex; align-items: center; justify-content: space-between; background: #f0f0f0; padding: 5px; border-radius: 6px; }
+        .nav-btn { width: 35px; height: 35px; border: none; background: white; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .nav-btn:hover { background: var(--primary); color: white; }
+        .color-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 0 1px #ccc; background-color: var(--primary); margin: 0 auto;}
+
+        .big-btn { width: 100%; padding: 12px; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-family: 'Battambang'; font-size: 14px;}
+        .btn-print { background: #007bff; }
+        .btn-save { background: #28a745; }
+
+        /* MAIN INVOICE AREA */
+        .main-content { margin-left: 330px; flex: 1; display: flex; justify-content: center; }
+        
+        .invoice-container {
+            width: 210mm; /* A4 Width */
+            min-height: 297mm; 
+            padding: 40px; /* Safe Margin */
+            background-color: var(--bg-paper); 
+            position: relative;
+            font-family: var(--font-main);
+            /* NO OVERFLOW */
+            overflow: hidden; 
+        }
+
+        /* UPLOAD BOX */
+        .upload-box {
+            background: rgba(255,255,255,0.2); 
+            border: 2px dashed rgba(0,0,0,0.2); 
+            cursor: pointer; 
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .upload-box:hover { border-color: rgba(0,0,0,0.4); background: rgba(255,255,255,0.4); }
+        .upload-box img { width: 100%; height: 100%; object-fit: contain; display: none; }
+
+        /* === HEADER STYLES (SAFE VERSION - NO NEGATIVE MARGINS) === */
+        
+        /* Style 1: Modern Banner */
+        .header-style-1 {
+            background-color: var(--primary); color: white;
+            padding: 25px; margin-bottom: 25px;
+            border-radius: 8px; /* Rounded corners inside the paper */
+            display: flex; justify-content: space-between; align-items: flex-start;
+        }
+        .header-style-1 h1 { color: white; }
+        .header-style-1 .upload-box { border-color: rgba(255,255,255,0.5); }
+        
+        /* Style 2: Centered */
+        .header-style-2 {
+            background-color: white; color: #333;
+            padding: 0 0 20px 0; margin-bottom: 20px; border-bottom: 2px solid var(--primary);
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+        }
+        .header-style-2 h1 { color: var(--primary); font-size: 32px; margin-top: 10px; }
+        .header-style-2 input { text-align: center !important; color: #333 !important; }
+
+        /* Style 3: Clean Line */
+        .header-style-3 {
+            background-color: white; color: #333;
+            padding: 10px 0 20px 0; margin-bottom: 30px; border-bottom: 4px solid var(--primary);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header-style-3 h1 { color: var(--primary); font-size: 36px; text-transform: uppercase; }
+        .header-style-3 input { color: #333 !important; }
+
+        /* Style 4: Boxed Banner */
+        .header-style-4 {
+            background-color: var(--primary); color: white;
+            padding: 25px; margin-bottom: 30px;
+            border-radius: 8px;
+            display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center;
+            text-align: right;
+        }
+        .header-style-4 h1 { color: white; border-bottom: 1px solid rgba(255,255,255,0.3); padding-bottom: 5px; margin-bottom: 5px;}
+        .header-style-4 .header-left { text-align: left; }
+        .header-style-4 input { text-align: left !important; }
+        .header-style-4 .upload-box { border-color: rgba(255,255,255,0.5); }
+
+        /* Style 5: Original Layout */
+        .header-style-5 {
+            background-color: white; color: #333;
+            padding: 0 0 20px 0; margin-bottom: 20px;
+            display: grid; 
+            grid-template-columns: 140px 1fr 180px;
+            align-items: center; gap: 10px;
+        }
+        .header-style-5 .logo-area { grid-column: 1; grid-row: 1 / span 2; }
+        .header-style-5 .title-area { grid-column: 2; text-align: center; }
+        .header-style-5 h1 { color: black; font-size: 32px; text-transform: uppercase; letter-spacing: 1px; }
+        .header-style-5 .address-area { grid-column: 1 / span 2; font-size: 11px; margin-top: 10px; padding-right: 10px; line-height: 1.5;}
+        .header-style-5 .info-area { grid-column: 3; text-align: right; font-weight: bold; font-size: 12px; border-left: 2px solid #eee; padding-left: 10px;}
+        .header-style-5 input { color: #333 !important; }
+
+        /* GENERAL ELEMENTS */
+        h1 { font-family: var(--font-header); margin: 0; line-height: 1.2; }
+        
+        /* TABLE STYLING - FIXED LAYOUT prevents overflow */
+        table { 
+            width: 100%; 
+            table-layout: fixed; /* គន្លឹះសំខាន់មិនឲ្យលៀន */
+            border-collapse: separate; border-spacing: 0; 
+            margin-bottom: 20px; border: 1px solid #eee; border-radius: 8px; overflow: hidden; 
+        }
+        th { background-color: var(--primary); color: white; padding: 12px 5px; text-align: center; border: none; font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        td { border-bottom: 1px solid #eee; padding: 10px 5px; text-align: center; vertical-align: middle; word-wrap: break-word;}
+        tr:last-child td { border-bottom: none; }
+        
+        .client-box { border-left: 5px solid var(--primary); background: #f8f9fa; padding: 15px; margin-bottom: 20px; border-radius: 0 5px 5px 0;}
+        .total-box { background: var(--primary); color: white; padding: 20px; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); width: 100%; }
+        .total-box input { color: white; border-bottom: 1px solid rgba(255,255,255,0.5); }
+        
+        [contenteditable="true"]:hover { outline: 1px dashed rgba(0,0,0,0.2); cursor: text; }
+        input { background: transparent; border: none; outline: none; font-family: inherit; font-weight: bold; width: 100%;}
+
+        @media print {
+            .control-panel, .add-btn, .delete-btn { display: none !important; }
+            body { background: white; }
+            .main-content { margin: 0; }
+            .invoice-container { width: 100%; box-shadow: none; margin: 0; padding: 20px; } 
+            .header-banner, th, .total-box { -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="control-panel">
+        <div class="panel-header">🎛️ ផ្ទាំងបញ្ជា</div>
+        
+        <div>
+            <div style="font-size: 13px; font-weight:bold; color:#555;">១. ម៉ូតក្បាល (Header)</div>
+            <select onchange="changeHeaderStyle(this.value)">
+                <option value="header-style-1">1. Banner (ក្នុងគែម)</option>
+                <option value="header-style-5">2. Original (ធម្មតា)</option>
+                <option value="header-style-2">3. Centered (កណ្តាល)</option>
+                <option value="header-style-4">4. Boxed Right</option>
+            </select>
+        </div>
+
+        <div>
+            <div style="font-size: 13px; font-weight:bold; color:#555;">២. ពណ៌ (Color)</div>
+            <div class="theme-switcher">
+                <button class="nav-btn" onclick="changeTheme(-1)">❮</button>
+                <div style="text-align:center; font-size:12px;">
+                    <div class="color-dot" id="theme-dot"></div>
+                    <span id="theme-name">Blue Modern</span>
+                </div>
+                <button class="nav-btn" onclick="changeTheme(1)">❯</button>
+            </div>
+        </div>
+
+        <div>
+            <div style="font-size: 13px; font-weight:bold; color:#555;">៣. អក្សរ (Font)</div>
+            <select onchange="changeFont(this.value)">
+                <option value="'Battambang', sans-serif">បាត់ដំបង</option>
+                <option value="'Kantumruy Pro', sans-serif">កន្ទុមរុយ</option>
+                <option value="'Moul', serif">មូល (Header)</option>
+                <option value="'Siemreap', serif">សៀមរាប</option>
+            </select>
+        </div>
+
+        <div style="border-top: 1px solid #eee; margin: 5px 0;"></div>
+        <button class="big-btn btn-print" onclick="window.print()">🖨️ Print</button>
+        <button class="big-btn btn-save" onclick="saveAsJPG()">💾 Save JPG</button>
+    </div>
+
+    <div class="main-content">
+        <div class="invoice-container" id="invoice">
+            
+            <div id="main-header" class="header-style-1">
+                <div class="logo-area upload-box" style="width:120px; height:120px;" onclick="document.getElementById('logo-upload').click()">
+                    <img id="logo-img">
+                    <span id="logo-text" style="font-size:11px; color:#ddd; text-align:center;">
+                        📷 Logo
+                    </span>
+                    <input type="file" id="logo-upload" hidden onchange="loadImg(event, 'logo-img', 'logo-text')">
+                </div>
+                
+                <div class="title-area" style="flex:1; text-align: right; padding-left: 20px;">
+                    <h1 contenteditable="true">MOBILE CABINET</h1>
+                    <div class="address-area" contenteditable="true" style="font-size:12px; opacity:0.9; margin-top:5px; line-height: 1.6;">
+                        អាស័យដ្ឋានៈ ដីឡូត៍គ្មានលេខ, ភូមិកោករ្រិច សង្កាត់សំរោងក្រោម<br>
+                        ខណ្ឌពោធិ៍សែនជ័យ, រាជធានីភ្នំពេញ
+                    </div>
+                    <div class="header-right" style="margin-top:15px;">
+                        <div style="font-weight:bold; font-size: 13px;">Tel: 070 684 555 / 060 241 555</div>
+                        <div style="background:rgba(255,255,255,0.2); padding:5px; border-radius:4px; margin-top: 5px; display:inline-block;">
+                            វិក្កយបត្រ #: <input type="text" value="INV-001" style="width:80px; text-align:right; color:inherit;"><br>
+                            កាលបរិច្ឆេទ: <input type="text" id="date-input" style="width:90px; text-align:right; color:inherit;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-area" style="display:none;">
+                     <div>Tel: 070 684 555</div>
+                     <div>060 241 555</div>
+                     <div style="margin-top:15px; font-size: 16px; color: var(--primary);">INVOICE #001</div>
+                     <div>29/12/2025</div>
+                </div>
+            </div>
+
+            <div class="client-box">
+                <div style="display:flex; justify-content:space-between;">
+                    <div style="width:60%"><b>អតិថិជន:</b> <input type="text" value="CHANNIT" style="width:60%; font-weight:bold;"></div>
+                    <div><b>Tel:</b> <input type="text" placeholder="...................."></div>
+                </div>
+            </div>
+
+            <div contenteditable="true" style="line-height:1.8; font-size:14px;">
+                <b>បរិយាយ (Description):</b><br>
+                ◻ ជញ្ជាំងសាំងស័ង្កសីក្បឿងស្រទាប់២ហ៊ិន គ្រោងដែក 100x100 បាតដែក 40x80<br>
+                ◻ ក្រាលក្ដារក្នុងក្តារតេ កម្រាស់ 15លី [Free កំរាលកៅស៊ូ]<br>
+                📍 ប្រព័ន្ធភ្លើង ឌីសង់ទ័រ1 ក្នុងតាក2 ព្រីភ្លើង2 អំពូលភ្លើង2 ។<br>
+                <b style="color:var(--primary)">សម្គាល់ៈ គ្រោងពណ៌ ប្រផេះ / កំរាលកៅស៊ូ ប្រផេះ / សំយាបលៀន 0.1m</b>
+            </div>
+
+            <div class="upload-box" style="height:220px; margin: 20px 0; border: 2px dashed #ccc; background:#fdfdfd;" onclick="document.getElementById('bp-upload').click()">
+                <img id="bp-img">
+                <span id="bp-text" style="color:#aaa;">📷 ចុចទីនេះដើម្បីដាក់រូបប្លង់ (Blueprint)</span>
+                <input type="file" id="bp-upload" hidden onchange="loadImg(event, 'bp-img', 'bp-text')">
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th style="text-align:left; width:40%;">បរិយាយ</th>
+                        <th style="width:15%">ទំហំ</th>
+                        <th style="width:10%">ចំនួន</th>
+                        <th style="width:15%">តម្លៃ</th>
+                        <th style="width:15%">សរុប</th>
+                        <th style="width:30px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="items-body">
+                    <tr>
+                        <td style="text-align:left"><input type="text" value="ទូ (Mobile Cabinet)" style="width:100%"></td>
+                        <td><input type="text" value="3m x 6m" class="calc-input"></td>
+                        <td><input type="number" value="1" class="qty calc-input" oninput="calc()"></td>
+                        <td><input type="number" value="1650" class="price calc-input" oninput="calc()"></td>
+                        <td class="total-cell" style="font-weight:bold;">0.00</td>
+                        <td><button onclick="this.closest('tr').remove(); calc()" style="color:red; border:none; background:none; cursor:pointer;">x</button></td>
+                    </tr>
+                </tbody>
+            </table>
+            <button onclick="addRow()" class="add-btn" style="width:100%; padding:8px; background:#f4f4f4; border:1px solid #ddd; cursor:pointer; font-weight:bold; border-radius: 6px;">+ បន្ថែមទំនិញ (Add Item)</button>
+
+            <div style="display:flex; justify-content:space-between; margin-top:30px;">
+                <div style="font-size:12px; width:50%;" contenteditable="true">
+                    <b>លក្ខខណ្ឌ:</b><br>
+                    - តម្លៃមិនបូកបញ្ចូលពន្ធ (VAT Excluded)<br>
+                    - សូមពិនិត្យទំនិញអោយបានត្រឹមត្រូវមុនទទួល
+                </div>
+                <div style="width:40%;">
+                    <div class="total-box">
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>តម្លៃសរុប:</span> <span id="grand-total">0.00$</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin:5px 0;">
+                            <span>ប្រាក់កក់:</span> <input type="number" id="deposit" value="500" oninput="calc()" style="text-align:right; width:80px;">
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:18px; font-weight:bold; border-top:1px solid rgba(255,255,255,0.3); padding-top:10px; margin-top:5px;">
+                            <span>ប្រាក់នៅសល់:</span> <span id="balance">0.00$</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="display:flex; justify-content:space-between; margin-top:60px; padding:0 50px;">
+                <div style="text-align:center; border-top:1px solid #333; width:150px; padding-top:10px;">អ្នកលក់</div>
+                <div style="text-align:center; border-top:1px solid #333; width:150px; padding-top:10px;">អ្នកទិញ</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // LOGIC
+        const themes = [
+            { name: "Blue Modern", color: "#1f506e" },
+            { name: "Gold Luxury", color: "#d4af37" },
+            { name: "Red Corp", color: "#c0392b" },
+            { name: "Green Eco", color: "#27ae60" },
+            { name: "Black Dark", color: "#2c3e50" },
+            { name: "Teal Pro", color: "#16a085" }
+        ];
+        let currentThemeIndex = 0;
+
+        function updateThemeDisplay() {
+            const theme = themes[currentThemeIndex];
+            document.documentElement.style.setProperty('--primary', theme.color);
+            document.getElementById('theme-name').innerText = theme.name;
+            document.getElementById('theme-dot').style.backgroundColor = theme.color;
+        }
+
+        function changeTheme(direction) {
+            currentThemeIndex += direction;
+            if (currentThemeIndex >= themes.length) currentThemeIndex = 0;
+            if (currentThemeIndex < 0) currentThemeIndex = themes.length - 1;
+            updateThemeDisplay();
+        }
+
+        function changeFont(font) {
+            document.documentElement.style.setProperty('--font-main', font);
+        }
+
+        function changeHeaderStyle(styleClass) {
+            const header = document.getElementById('main-header');
+            header.className = styleClass;
+            
+            // Adjust visibility for Original Style
+            const rightInfo = header.querySelector('.header-right');
+            const infoArea = header.querySelector('.info-area');
+            const logoText = document.getElementById('logo-text');
+
+            if(styleClass === 'header-style-5') {
+                if(rightInfo) rightInfo.style.display = 'none';
+                if(infoArea) infoArea.style.display = 'block';
+                logoText.style.color = '#888'; 
+            } else {
+                if(rightInfo) rightInfo.style.display = 'block';
+                if(infoArea) infoArea.style.display = 'none';
+                
+                if(styleClass === 'header-style-1' || styleClass === 'header-style-4') {
+                    logoText.style.color = 'rgba(255,255,255,0.7)';
+                } else {
+                    logoText.style.color = '#888';
+                }
+            }
+        }
+
+        document.getElementById('date-input').value = new Date().toLocaleDateString('en-GB');
+
+        function loadImg(event, imgId, textId) {
+            let img = document.getElementById(imgId);
+            img.src = URL.createObjectURL(event.target.files[0]);
+            img.style.display = 'block';
+            document.getElementById(textId).style.display = 'none';
+        }
+
+        function calc() {
+            let rows = document.querySelectorAll('#items-body tr');
+            let grand = 0;
+            rows.forEach(row => {
+                let q = parseFloat(row.querySelector('.qty').value) || 0;
+                let p = parseFloat(row.querySelector('.price').value) || 0;
+                let t = q * p;
+                row.querySelector('.total-cell').innerText = t.toFixed(2);
+                grand += t;
+            });
+            document.getElementById('grand-total').innerText = grand.toFixed(2) + '$';
+            let dep = parseFloat(document.getElementById('deposit').value) || 0;
+            document.getElementById('balance').innerText = (grand - dep).toFixed(2) + '$';
+        }
+
+        function addRow() {
+            let tr = document.createElement('tr');
+            tr.innerHTML = `<td style="text-align:left"><input type="text" placeholder="ឈ្មោះទំនិញ..." style="width:100%"></td><td><input type="text" class="calc-input"></td><td><input type="number" value="1" class="qty calc-input" oninput="calc()"></td><td><input type="number" value="0" class="price calc-input" oninput="calc()"></td><td class="total-cell" style="font-weight:bold;">0.00</td><td><button onclick="this.closest('tr').remove(); calc()" style="color:red; border:none; background:none; cursor:pointer;">x</button></td>`;
+            document.getElementById('items-body').appendChild(tr);
+        }
+
+        function saveAsJPG() {
+            const element = document.getElementById("invoice");
+            const btn = document.querySelector(".btn-save");
+            btn.innerText = "⏳ Saving...";
+            html2canvas(element, { scale: 2, useCORS: true }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'Invoice-' + Date.now() + '.jpg';
+                link.href = canvas.toDataURL('image/jpeg', 0.95);
+                link.click();
+                btn.innerText = "💾 Save JPG";
+            });
+        }
+        
+        updateThemeDisplay();
+        calc();
+    </script>
+</body>
+</html>
